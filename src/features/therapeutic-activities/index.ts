@@ -1,0 +1,9 @@
+export { AchievementsVaultSection } from './components/AchievementsVaultSection';
+export { ActivityBuilderModal } from './components/ActivityBuilder';
+export { ActivityCelebrationScreen } from './components/ActivityCelebrationScreen';
+export { ClinicalEngagementPanel } from './components/ClinicalEngagementPanel';
+export { EmotionalSlider } from './components/EmotionalSlider';
+export { FlippableActivityCard } from './components/FlippableActivityCard';
+export { InteractivePlayer } from './components/InteractivePlayer';
+export { MinimalAudioPlayer } from './components/MinimalAudioPlayer';
+export { MinimalAudioRecorder } from './components/MinimalAudioRecorder';

@@ -19,7 +19,7 @@ export function useAuthForm() {
     'Psicólogo(a)',
   );
   const [registryCode, setRegistryCode] = useState('');
-  const [privacyAccepted, setPrivacyAccepted] = useState(true);
+  const [privacyAccepted, setPrivacyAccepted] = useState(false);
   const [errorMsg, setErrorMsg] = useState('');
 
   const toggleGoal = (goal: string) => {

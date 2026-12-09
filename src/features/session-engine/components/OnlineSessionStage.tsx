@@ -44,8 +44,8 @@ export function OnlineSessionStage({
             )}
             <span className="font-display font-semibold">
               {isAudioOnly
-                ? 'Ligação Criptografada de Áudio no App'
-                : 'Sala de Vídeo Criptografada Ponta a Ponta'}
+                ? 'Simulação de atendimento por áudio'
+                : 'Simulação de sala de vídeo'}
             </span>
           </div>
           <div className="flex items-center gap-2 text-[11px] text-white/70 font-mono">
@@ -106,8 +106,8 @@ export function OnlineSessionStage({
             <div className="space-y-1">
               <p className="font-display font-semibold text-sm text-white">
                 {isLive
-                  ? 'Áudio ativo · Entrada e permanência registradas automaticamente'
-                  : 'Canal de áudio pronto para iniciar a sessão'}
+                  ? 'Prévia em andamento · sem transmissão de áudio real'
+                  : 'Prévia de atendimento por áudio'}
               </p>
               <p className="text-xs text-white/65">
                 Câmera desligada por escolha da modalidade Online · Áudio.
@@ -200,7 +200,7 @@ export function OnlineSessionStage({
           </div>
 
           <span className="text-[11px] text-white/65">
-            Comprovação automática de entrada/saída ativa
+            Marcadores demonstrativos de entrada e saída
           </span>
         </div>
       </div>
@@ -209,10 +209,9 @@ export function OnlineSessionStage({
       <div className="rounded-2xl bg-[#F7F7FA] px-4 py-3 flex items-start gap-2.5">
         <Ban className="w-4 h-4 text-[#646874] shrink-0 mt-0.5" />
         <p className="text-xs text-[#4B4F5C] leading-relaxed">
-          <strong className="text-[#141519]">Chat bloqueado como canal de sessão:</strong> sessões
-          online no Personapp ocorrem exclusivamente por Vídeo ou Áudio dentro do aplicativo. Use a
-          aba <em>Recados Rápidos</em> na lateral apenas para avisos pontuais (ex: link de leitura ou
-          atraso).
+          <strong className="text-[#141519]">Modos de atendimento demonstrativos:</strong> esta
+          tela representa experiências de Vídeo e Áudio, mas não estabelece comunicação real. A
+          aba <em>Recados Rápidos</em> demonstra avisos pontuais (ex: link de leitura ou atraso).
         </p>
       </div>
     </div>

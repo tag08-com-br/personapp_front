@@ -327,7 +327,7 @@ export function AuthScreen() {
                       className="mt-0.5 accent-[#141519]"
                     />
                     <span>
-                      Estou ciente de que este é um protótipo local e não informarei dados pessoais ou clínicos reais.
+                      Estou ciente de que esta é uma demonstração que armazena dados no navegador e não informarei dados pessoais ou clínicos reais.
                     </span>
                   </label>
                 )}

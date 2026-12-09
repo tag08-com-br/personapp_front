@@ -47,7 +47,7 @@ export function AuthScreen() {
         </span>
         <span className="text-xs font-medium text-[#646874] flex items-center gap-1.5 whitespace-nowrap">
           <Lock className="w-3.5 h-3.5 text-[#141519]" />
-          <span>Ambiente seguro E2E</span>
+          <span>Protótipo demonstrativo</span>
         </span>
       </header>
 
@@ -60,7 +60,7 @@ export function AuthScreen() {
             <div className="space-y-4">
               <div className="flex items-center gap-2 text-xs font-medium text-[#1E4610]">
                 <ShieldCheck className="w-4 h-4" />
-                <span>Cuidado contínuo com criptografia ponta a ponta</span>
+                <span>Prévia de experiências para pacientes e profissionais</span>
               </div>
 
               <h1 className="text-3xl sm:text-4xl font-display font-extrabold text-[#141519] leading-[1.12] tracking-tight max-w-lg">
@@ -68,7 +68,7 @@ export function AuthScreen() {
               </h1>
 
               <p className="text-sm sm:text-base text-[#141519]/80 max-w-md leading-relaxed">
-                Para pacientes, uma trilha leve e gamificada com controle total da privacidade. Para psicólogos e psiquiatras, prontuário comportamental e gestão clínica em um só lugar.
+                Explore uma trilha gamificada para pacientes e um ambiente de gestão profissional, com dados fictícios e recursos ainda em validação.
               </p>
             </div>
 
@@ -97,7 +97,7 @@ export function AuthScreen() {
                     Espaço Clínico
                   </p>
                   <p className="text-[11px] text-[#5A320A] mt-0.5">
-                    Prontuário, agenda, financeiro e vídeo E2E
+                    Prévias de prontuário, agenda e financeiro
                   </p>
                 </div>
               </div>
@@ -112,12 +112,12 @@ export function AuthScreen() {
               <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3">
                 <div>
                   <h2 className="text-2xl font-display font-bold text-[#141519]">
-                    {authMode === 'login' ? 'Entrar na sua conta' : 'Criar nova conta'}
+                    {authMode === 'login' ? 'Acessar demonstração' : 'Criar perfil de exemplo'}
                   </h2>
                   <p className="text-xs text-[#646874] mt-0.5">
                     {authMode === 'login'
-                      ? 'Selecione seu perfil e informe suas credenciais'
-                      : 'Configure seu acesso inicial como Paciente ou Profissional'}
+                      ? 'Selecione um papel e informe dados de exemplo; não há autenticação real'
+                      : 'Configure um perfil fictício de Paciente ou Profissional'}
                   </p>
                 </div>
 
@@ -327,7 +327,7 @@ export function AuthScreen() {
                       className="mt-0.5 accent-[#141519]"
                     />
                     <span>
-                      Concordo com a política de privacidade soberana e sigilo clínico do Personapp.
+                      Estou ciente de que este é um protótipo local e não informarei dados pessoais ou clínicos reais.
                     </span>
                   </label>
                 )}
@@ -344,7 +344,7 @@ export function AuthScreen() {
                 >
                   <Lock className="w-4 h-4" />
                   <span>
-                    {authMode === 'login' ? 'Entrar no Personapp' : 'Concluir Cadastro e Entrar'}
+                    {authMode === 'login' ? 'Explorar como perfil de exemplo' : 'Criar perfil demonstrativo'}
                   </span>
                 </button>
               </form>

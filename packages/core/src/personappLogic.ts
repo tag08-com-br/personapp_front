@@ -386,8 +386,21 @@ export function describeAuthorizedClinicalScopes(
   return { scopeAccessed: primaryScope, summaryText };
 }
 
+export type AuthValidationField =
+  | 'name'
+  | 'email'
+  | 'password'
+  | 'confirmPassword'
+  | 'registryCode'
+  | 'privacyAccepted';
+
+export type SocialAuthProvider = 'google' | 'apple';
+export type AuthProviderType = 'email' | SocialAuthProvider;
+export type SignupStep = 1 | 2 | 3;
+
 export interface AuthValidationResult {
   valid: boolean;
+  field?: AuthValidationField;
   error?: string;
 }
 
@@ -398,34 +411,114 @@ export function validateLoginInput(input: {
   const email = input.email.trim();
   const password = input.password.trim();
   if (!email || !email.includes('@')) {
-    return { valid: false, error: 'Informe um e-mail válido para entrar.' };
+    return { valid: false, field: 'email', error: 'Informe um e-mail válido para entrar.' };
   }
   if (password.length < 4) {
-    return { valid: false, error: 'Informe sua senha (mínimo 4 caracteres).' };
+    return {
+      valid: false,
+      field: 'password',
+      error: 'Informe sua senha (mínimo 4 caracteres).',
+    };
   }
+  return { valid: true };
+}
+
+export function validatePasswordResetInput(emailRaw: string): AuthValidationResult {
+  const email = emailRaw.trim();
+  if (!email || !email.includes('@')) {
+    return {
+      valid: false,
+      field: 'email',
+      error: 'Informe um e-mail válido para recuperar o acesso.',
+    };
+  }
+  return { valid: true };
+}
+
+export function validateSignupStep(
+  step: SignupStep,
+  input: {
+    profileType: 'paciente' | 'profissional';
+    authProvider?: AuthProviderType;
+    name: string;
+    email: string;
+    password: string;
+    confirmPassword?: string;
+    registryCode?: string;
+    privacyAccepted: boolean;
+  },
+): AuthValidationResult {
+  const provider = input.authProvider ?? 'email';
+
+  if (step === 1) {
+    if (!input.name.trim()) {
+      return { valid: false, field: 'name', error: 'Informe seu nome completo.' };
+    }
+    const email = input.email.trim();
+    if (!email || !email.includes('@')) {
+      return { valid: false, field: 'email', error: 'Informe um e-mail válido para continuar.' };
+    }
+    return { valid: true };
+  }
+
+  if (step === 2) {
+    if (input.profileType === 'profissional' && !input.registryCode?.trim()) {
+      return {
+        valid: false,
+        field: 'registryCode',
+        error: 'Informe seu número de registro profissional (CRP ou CRM).',
+      };
+    }
+    return { valid: true };
+  }
+
+  // Step 3: Security (when email signup) + explicit LGPD consent (always required)
+  if (provider === 'email') {
+    if (input.password.trim().length < 4) {
+      return {
+        valid: false,
+        field: 'password',
+        error: 'Crie uma senha com pelo menos 4 caracteres.',
+      };
+    }
+    if (
+      typeof input.confirmPassword === 'string' &&
+      input.confirmPassword.trim() !== input.password.trim()
+    ) {
+      return {
+        valid: false,
+        field: 'confirmPassword',
+        error: 'As senhas informadas não conferem.',
+      };
+    }
+  }
+
+  if (!input.privacyAccepted) {
+    return {
+      valid: false,
+      field: 'privacyAccepted',
+      error: 'Leia e confirme os Termos de Uso e a Política de Privacidade para continuar.',
+    };
+  }
+
   return { valid: true };
 }
 
 export function validateSignupInput(input: {
   profileType: 'paciente' | 'profissional';
+  authProvider?: AuthProviderType;
   name: string;
   email: string;
   password: string;
+  confirmPassword?: string;
   registryCode?: string;
   privacyAccepted: boolean;
 }): AuthValidationResult {
-  if (!input.name.trim()) {
-    return { valid: false, error: 'Informe seu nome completo.' };
-  }
-  const loginCheck = validateLoginInput({ email: input.email, password: input.password });
-  if (!loginCheck.valid) return loginCheck;
-  if (input.profileType === 'profissional' && !input.registryCode?.trim()) {
-    return { valid: false, error: 'Informe seu número de registro profissional (CRP ou CRM).' };
-  }
-  if (!input.privacyAccepted) {
-    return { valid: false, error: 'Confirme a política de privacidade e controle de dados.' };
-  }
-  return { valid: true };
+  const step1 = validateSignupStep(1, input);
+  if (!step1.valid) return step1;
+  const step2 = validateSignupStep(2, input);
+  if (!step2.valid) return step2;
+  return validateSignupStep(3, input);
 }
 
 export function shouldTriggerAnamnesisGate(params: {

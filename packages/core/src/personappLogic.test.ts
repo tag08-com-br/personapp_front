@@ -27,7 +27,9 @@ import {
   toggleLinkPermission,
   validateAnamnesisResponses,
   validateLoginInput,
+  validatePasswordResetInput,
   validateSignupInput,
+  validateSignupStep,
 } from './personappLogic';
 import {
   BASE_ANAMNESIS_QUESTIONS,
@@ -190,6 +192,94 @@ test('validateLoginInput and validateSignupInput reject invalid credentials and 
     }).valid,
     true,
   );
+
+  // TRUST-01: explicit consent required & confirmPassword mismatch detection
+  const noConsent = validateSignupInput({
+    profileType: 'paciente',
+    name: 'Ana Clara',
+    email: 'ana@personapp.com.br',
+    password: 'abcd',
+    confirmPassword: 'abcd',
+    privacyAccepted: false,
+  });
+  assert.equal(noConsent.valid, false);
+  assert.equal(noConsent.field, 'privacyAccepted');
+
+  const mismatch = validateSignupInput({
+    profileType: 'paciente',
+    name: 'Ana Clara',
+    email: 'ana@personapp.com.br',
+    password: 'abcd',
+    confirmPassword: 'wxyz',
+    privacyAccepted: true,
+  });
+  assert.equal(mismatch.valid, false);
+  assert.equal(mismatch.field, 'confirmPassword');
+
+  assert.equal(validatePasswordResetInput('invalido').valid, false);
+  assert.equal(validatePasswordResetInput('ana@personapp.com.br').valid, true);
+
+  // Multi-step signup wizard validation
+  const step1MissingName = validateSignupStep(1, {
+    profileType: 'paciente',
+    name: '',
+    email: 'ana@personapp.com.br',
+    password: '',
+    privacyAccepted: false,
+  });
+  assert.equal(step1MissingName.valid, false);
+  assert.equal(step1MissingName.field, 'name');
+
+  const step1Valid = validateSignupStep(1, {
+    profileType: 'paciente',
+    name: 'Ana Clara',
+    email: 'ana@personapp.com.br',
+    password: '',
+    privacyAccepted: false,
+  });
+  assert.equal(step1Valid.valid, true);
+
+  const step2ProNoRegistry = validateSignupStep(2, {
+    profileType: 'profissional',
+    name: 'Dra. Beatriz',
+    email: 'beatriz@personapp.com.br',
+    password: '',
+    registryCode: '',
+    privacyAccepted: false,
+  });
+  assert.equal(step2ProNoRegistry.valid, false);
+  assert.equal(step2ProNoRegistry.field, 'registryCode');
+
+  const step2PatientValid = validateSignupStep(2, {
+    profileType: 'paciente',
+    name: 'Ana Clara',
+    email: 'ana@personapp.com.br',
+    password: '',
+    privacyAccepted: false,
+  });
+  assert.equal(step2PatientValid.valid, true);
+
+  // Social signup skips password in step 3, but still enforces explicit LGPD opt-in
+  const step3SocialNoConsent = validateSignupStep(3, {
+    profileType: 'paciente',
+    authProvider: 'google',
+    name: 'Mariana Silva',
+    email: 'mariana.demo@gmail.com',
+    password: '',
+    privacyAccepted: false,
+  });
+  assert.equal(step3SocialNoConsent.valid, false);
+  assert.equal(step3SocialNoConsent.field, 'privacyAccepted');
+
+  const step3SocialWithConsent = validateSignupStep(3, {
+    profileType: 'paciente',
+    authProvider: 'google',
+    name: 'Mariana Silva',
+    email: 'mariana.demo@gmail.com',
+    password: '',
+    privacyAccepted: true,
+  });
+  assert.equal(step3SocialWithConsent.valid, true);
 });
 
 test('shouldTriggerAnamnesisGate respects Cenário A (first login) and Cenário B (never interrupts after skip/complete)', () => {

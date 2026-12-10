@@ -3,9 +3,11 @@ import {
   Activity,
   AlertTriangle,
   ArrowUpRight,
+  BarChart2,
+  Bell,
   CalendarCheck2,
   Clock,
-  Lock,
+  Info,
   MessageSquare,
   Radar,
   SlidersHorizontal,
@@ -124,7 +126,42 @@ export function ProfessionalDashboardView({
   );
 
   const highPriorityCount = crmRadar.filter((item) => item.severity === 'alta').length;
-  const unreadClinicalAlerts = alerts.filter((a) => !a.read);
+  const unreadClinicalAlerts = useMemo(() => alerts.filter((a) => !a.read), [alerts]);
+
+  // Presentation-only deduplication against Radar CRM without mutating source data or priority rules
+  const { visibleRecentAlerts, deduplicatedWithRadarCount } = useMemo(() => {
+    const radarFallbackAlertIds = new Set(
+      crmRadar
+        .filter((item) => item.id.startsWith('radar-alert-'))
+        .map((item) => item.id.replace('radar-alert-', '')),
+    );
+    const radarClinicalMoodPatients = new Set(
+      crmRadar
+        .filter((item) => item.id.startsWith('radar-clinical-mood-'))
+        .map((item) => item.patientId),
+    );
+
+    const visible: ClinicalAlert[] = [];
+    let duplicated = 0;
+
+    for (const alert of unreadClinicalAlerts) {
+      const isDirectRadarDuplicate = radarFallbackAlertIds.has(alert.id);
+      const isSameSleepOrStressSignal =
+        radarClinicalMoodPatients.has(alert.patientId) &&
+        /sono|estresse/i.test(`${alert.title} ${alert.detail}`);
+
+      if (isDirectRadarDuplicate || isSameSleepOrStressSignal) {
+        duplicated += 1;
+      } else {
+        visible.push(alert);
+      }
+    }
+
+    return {
+      visibleRecentAlerts: visible,
+      deduplicatedWithRadarCount: duplicated,
+    };
+  }, [crmRadar, unreadClinicalAlerts]);
 
   const handleRadarAction = (item: CrmRadarItem) => {
     if (item.actionType === 'open_record') {
@@ -138,36 +175,41 @@ export function ProfessionalDashboardView({
 
   return (
     <div className="space-y-6">
-      <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+      {/* 1. Header with fixed scenario date and explicit F0 demonstrative identification */}
+      <header className="flex flex-col sm:flex-row sm:items-end justify-between gap-3">
         <div>
           <p className="text-xs text-[#646874]">Sexta-feira, 04 de Dezembro de 2026</p>
-          <h1 className="text-2xl font-display font-bold text-[#141519]">
-            Central de Comando · ERP &amp; CRM
+          <h1 className="text-2xl font-display font-bold text-[#141519] tracking-tight mt-0.5">
+            Dashboard Profissional
           </h1>
         </div>
-        <div className="flex items-center gap-2 text-xs text-[#646874]">
-          <Lock className="w-3.5 h-3.5 text-[#141519]" />
-          <span>Prontuários protegidos por sigilo e criptografia</span>
+        <div
+          data-testid="pro-dashboard-f0-indicator"
+          className="flex items-center gap-1.5 text-xs text-[#646874]"
+        >
+          <Info className="w-3.5 h-3.5 text-[#5B3FD6] shrink-0" />
+          <span>Ambiente demonstrativo (F0) · Cenário fictício</span>
         </div>
-      </div>
+      </header>
 
-      {/* A. Top Executive KPI Strip — 4 Connected Clickable Cards */}
-      <div
-        aria-label="Indicadores Executivos ERP e CRM"
+      {/* 2. Four Executive KPIs with accurate domain semantics */}
+      <section
+        aria-label="Indicadores do Dashboard Profissional"
         className="grid grid-cols-1 sm:grid-cols-2 xl:grid-cols-4 gap-4"
       >
-        {/* KPI 1: ERP Financeiro */}
+        {/* KPI 1: Financeiro */}
         <button
           type="button"
+          data-testid="pro-kpi-finance"
           onClick={() => onOpenFinance('fluxo')}
           className="text-left bg-white rounded-3xl border border-[#E6E8EF] p-5 hover:border-[#141519] transition-colors group flex flex-col justify-between gap-3"
         >
           <div className="flex items-center justify-between gap-2">
             <span className="text-xs font-medium text-[#646874] flex items-center gap-1.5">
-              <TrendingUp className="w-3.5 h-3.5 text-[#1E4610]" />
+              <TrendingUp className="w-3.5 h-3.5 text-[#1E4610] shrink-0" />
               <span>Receita Líquida</span>
             </span>
-            <ArrowUpRight className="w-3.5 h-3.5 text-[#9DA3B2] group-hover:text-[#141519] transition-colors" />
+            <ArrowUpRight className="w-3.5 h-3.5 text-[#9DA3B2] group-hover:text-[#141519] transition-colors shrink-0" />
           </div>
 
           <div>
@@ -179,9 +221,11 @@ export function ProfessionalDashboardView({
             </p>
           </div>
 
-          <div className="space-y-1.5 pt-1 border-t border-[#F0F1F6]">
-            <div className="flex items-center justify-between text-[11px]">
-              <span className="text-[#646874]">Provisão fiscal ({erpKpis.effectiveTaxRatePct}%)</span>
+          <div className="space-y-1.5 pt-2 border-t border-[#F0F1F6]">
+            <div className="flex items-center justify-between gap-2 text-[11px]">
+              <span className="text-[#646874]">
+                Provisão fiscal ({erpKpis.effectiveTaxRatePct}%)
+              </span>
               <span className="font-mono font-semibold tabular-nums text-[#5B3FD6]">
                 {formatBrlShort(erpKpis.taxProvisionVault)}
               </span>
@@ -206,32 +250,34 @@ export function ProfessionalDashboardView({
           </div>
         </button>
 
-        {/* KPI 2: ERP Operacional */}
+        {/* KPI 2: Sessões e Faltas (quantidades diretas sem afirmar taxa validada de ocupação) */}
         <button
           type="button"
+          data-testid="pro-kpi-sessions"
           onClick={onOpenSessions}
           className="text-left bg-white rounded-3xl border border-[#E6E8EF] p-5 hover:border-[#141519] transition-colors group flex flex-col justify-between gap-3"
         >
           <div className="flex items-center justify-between gap-2">
             <span className="text-xs font-medium text-[#646874] flex items-center gap-1.5">
-              <CalendarCheck2 className="w-3.5 h-3.5 text-[#141519]" />
-              <span>Ocupação &amp; Faltas</span>
+              <CalendarCheck2 className="w-3.5 h-3.5 text-[#141519] shrink-0" />
+              <span>Sessões e Faltas</span>
             </span>
-            <ArrowUpRight className="w-3.5 h-3.5 text-[#9DA3B2] group-hover:text-[#141519] transition-colors" />
+            <ArrowUpRight className="w-3.5 h-3.5 text-[#9DA3B2] group-hover:text-[#141519] transition-colors shrink-0" />
           </div>
 
           <div>
             <p className="text-2xl font-display font-bold tabular-nums text-[#141519]">
-              {erpKpis.occupancyRatePct}%
+              {erpKpis.totalSessionsInCycle}{' '}
+              <span className="text-sm font-medium text-[#646874]">sessões</span>
             </p>
             <p className="text-[11px] text-[#646874] tabular-nums mt-0.5">
               {erpKpis.noShowCount === 0
-                ? 'Sem faltas no ciclo'
-                : `${erpKpis.noShowCount} falta(s) · regra de pacote ativa`}
+                ? 'Sem faltas registradas no ciclo'
+                : `${erpKpis.noShowCount} falta(s) registrada(s) no ciclo`}
             </p>
           </div>
 
-          <div className="pt-1 border-t border-[#F0F1F6] flex items-center justify-between text-[11px]">
+          <div className="pt-2 border-t border-[#F0F1F6] flex items-center justify-between gap-2 text-[11px]">
             <span className="text-[#646874]">Créditos consumidos</span>
             <span className="font-mono font-semibold tabular-nums text-[#141519]">
               {erpKpis.packageCreditsConsumed}/{erpKpis.packageCreditsTotal}
@@ -239,18 +285,19 @@ export function ProfessionalDashboardView({
           </div>
         </button>
 
-        {/* KPI 3: CRM Clínico */}
+        {/* KPI 3: Conclusão média de atividades (sem janela fictícia de 7 dias ou alegação clínica) */}
         <button
           type="button"
+          data-testid="pro-kpi-activities"
           onClick={() => onOpenPatientRecord(selectedPatientId)}
           className="text-left bg-white rounded-3xl border border-[#E6E8EF] p-5 hover:border-[#141519] transition-colors group flex flex-col justify-between gap-3"
         >
           <div className="flex items-center justify-between gap-2">
             <span className="text-xs font-medium text-[#646874] flex items-center gap-1.5">
-              <Activity className="w-3.5 h-3.5 text-[#5B3FD6]" />
-              <span>Engajamento Terapêutico</span>
+              <Activity className="w-3.5 h-3.5 text-[#5B3FD6] shrink-0" />
+              <span>Conclusão de atividades</span>
             </span>
-            <ArrowUpRight className="w-3.5 h-3.5 text-[#9DA3B2] group-hover:text-[#141519] transition-colors" />
+            <ArrowUpRight className="w-3.5 h-3.5 text-[#9DA3B2] group-hover:text-[#141519] transition-colors shrink-0" />
           </div>
 
           <div>
@@ -258,27 +305,28 @@ export function ProfessionalDashboardView({
               {erpKpis.averageEngagementPct}%
             </p>
             <p className="text-[11px] text-[#646874] tabular-nums mt-0.5">
-              {erpKpis.totalTasksCompleted} de {erpKpis.totalTasksActive} tarefas ·{' '}
+              {erpKpis.totalTasksCompleted} de {erpKpis.totalTasksActive} tarefas ativas ·{' '}
               {erpKpis.trackedPatientsCount} pacientes
             </p>
           </div>
 
-          <div className="space-y-1.5 pt-1 border-t border-[#F0F1F6]">
+          <div className="space-y-1.5 pt-2 border-t border-[#F0F1F6]">
             <div className="h-1.5 w-full rounded-full bg-[#F0F1F6] overflow-hidden">
               <div
                 className="h-full rounded-full bg-[#8CE043]"
                 style={{ width: `${erpKpis.averageEngagementPct}%` }}
               />
             </div>
-            <p className="text-[11px] text-[#646874] truncate">
-              Média geral de atividades (7 dias)
+            <p className="text-[11px] text-[#646874]">
+              Média por paciente · tarefas ativas não arquivadas
             </p>
           </div>
         </button>
 
-        {/* KPI 4: CRM de Tempo (Atenção Fora de Sessão) */}
+        {/* KPI 4: Atenção Fora de Sessão (estimativa demonstrativa explícita) */}
         <button
           type="button"
+          data-testid="pro-kpi-chat-attention"
           onClick={() =>
             onOpenPatientChat(
               chatFleet.topOverLimitPatient?.thread.patientId ?? selectedPatientId,
@@ -293,13 +341,13 @@ export function ProfessionalDashboardView({
           <div className="flex items-center justify-between gap-2">
             <span className="text-xs font-medium text-[#646874] flex items-center gap-1.5">
               <Clock
-                className={`w-3.5 h-3.5 ${
+                className={`w-3.5 h-3.5 shrink-0 ${
                   chatFleet.topOverLimitPatient ? 'text-[#A23B1B]' : 'text-[#141519]'
                 }`}
               />
               <span>Atenção Fora de Sessão</span>
             </span>
-            <ArrowUpRight className="w-3.5 h-3.5 text-[#9DA3B2] group-hover:text-[#141519] transition-colors" />
+            <ArrowUpRight className="w-3.5 h-3.5 text-[#9DA3B2] group-hover:text-[#141519] transition-colors shrink-0" />
           </div>
 
           <div>
@@ -307,11 +355,12 @@ export function ProfessionalDashboardView({
               {chatFleet.formattedTotalDuration}
             </p>
             <p className="text-[11px] text-[#646874] tabular-nums mt-0.5">
-              Impacto est. {formatBrlShort(chatFleet.totalFinancialImpact)} no ciclo
+              Estimativa demonstrativa: {formatBrlShort(chatFleet.totalFinancialImpact)} (não é
+              cobrança)
             </p>
           </div>
 
-          <div className="pt-1 border-t border-[#F0E6D8]">
+          <div className="pt-2 border-t border-[#F0E6D8]">
             {chatFleet.topOverLimitPatient ? (
               <p className="text-[11px] font-semibold text-[#A23B1B] flex items-center gap-1 truncate">
                 <AlertTriangle className="w-3 h-3 shrink-0" />
@@ -327,10 +376,11 @@ export function ProfessionalDashboardView({
             )}
           </div>
         </button>
-      </div>
+      </section>
 
-      {/* B & C. Main 12-Col Grid: Agenda Viva (Left) + Radar CRM (Right) */}
-      <div className="grid grid-cols-1 lg:grid-cols-12 gap-6 items-start">
+      {/* 3, 4 & 5. Agenda Viva + Radar CRM + Atualizações Recentes + Padrões de Interação
+          Mobile/tablet follows strict 3 -> 4 -> 5 reading order; lg+ places Radar CRM across rows 1-3 on the right to eliminate empty vertical void */}
+      <div className="grid grid-cols-1 lg:grid-cols-12 lg:grid-rows-[auto_auto_1fr] gap-6 items-start">
         <DailyAgendaCard
           onOpenPatientRecord={onOpenPatientRecord}
           onOpenLiveRoom={onOpenLiveRoom}
@@ -339,19 +389,19 @@ export function ProfessionalDashboardView({
 
         <section
           aria-label="Radar CRM de Pacientes"
-          className="lg:col-span-5 bg-white rounded-3xl border border-[#E6E8EF] p-6 space-y-4"
+          className="lg:col-span-5 lg:col-start-8 lg:row-start-1 lg:row-span-3 bg-white rounded-3xl border border-[#E6E8EF] p-5 sm:p-6 space-y-4"
         >
-          <div className="flex items-center justify-between gap-2">
-            <div>
+          <div className="flex items-start justify-between gap-3">
+            <div className="min-w-0">
               <h2 className="font-display font-bold text-base text-[#141519] flex items-center gap-2">
-                <Radar className="w-4 h-4 text-[#5B3FD6]" />
+                <Radar className="w-4 h-4 text-[#5B3FD6] shrink-0" />
                 <span>Radar CRM de Pacientes</span>
               </h2>
               <p className="text-xs text-[#646874] mt-0.5">
-                Ações prioritárias ordenadas por impacto clínico e financeiro
+                Sinais e pendências que podem exigir revisão
               </p>
             </div>
-            <span className="text-[11px] font-semibold tabular-nums text-[#A23B1B] bg-[#FFF2E2] px-2.5 py-1 rounded-full shrink-0">
+            <span className="text-[11px] font-semibold tabular-nums text-[#A23B1B] shrink-0 whitespace-nowrap pt-0.5">
               {highPriorityCount} alta(s)
             </span>
           </div>
@@ -360,9 +410,9 @@ export function ProfessionalDashboardView({
             {crmRadar.map((item) => {
               const toneAccent =
                 item.category === 'alerta_sos'
-                  ? 'bg-[#EFECFF]/70'
+                  ? 'bg-[#EFECFF]/60'
                   : item.category === 'consumo_chat'
-                    ? 'bg-[#FFF7ED]/70'
+                    ? 'bg-[#FFF7ED]/60'
                     : 'hover:bg-[#F7F7FA]';
 
               const ActionIcon =
@@ -376,27 +426,37 @@ export function ProfessionalDashboardView({
                 <article
                   key={item.id}
                   data-testid={`crm-radar-item-${item.category}`}
-                  className={`py-4 first:pt-2 last:pb-1 px-2 -mx-2 rounded-2xl transition-colors space-y-2.5 ${toneAccent}`}
+                  className={`py-3.5 first:pt-2 last:pb-1 px-2.5 -mx-2.5 rounded-2xl transition-colors space-y-2 ${toneAccent}`}
                 >
-                  <div className="flex items-start justify-between gap-2">
-                    <div className="min-w-0">
-                      <div className="flex items-center gap-1.5">
-                        <span
-                          className={`w-2 h-2 rounded-full shrink-0 ${
-                            item.severity === 'alta'
-                              ? 'bg-[#D9532F]'
-                              : item.severity === 'media'
-                                ? 'bg-[#5B3FD6]'
-                                : 'bg-[#646874]'
-                          }`}
-                        />
-                        <span className="text-xs font-semibold text-[#141519] truncate">
-                          {item.patientName}
-                        </span>
-                      </div>
-                      <p className="text-[11px] text-[#646874] pl-3.5">{item.categoryLabel}</p>
+                  <div className="flex items-baseline justify-between gap-2">
+                    <div className="min-w-0 flex items-center gap-1.5 flex-wrap text-xs">
+                      <span
+                        className={`text-[10px] font-semibold uppercase tracking-wide ${
+                          item.severity === 'alta'
+                            ? 'text-[#A23B1B]'
+                            : item.severity === 'media'
+                              ? 'text-[#5B3FD6]'
+                              : 'text-[#646874]'
+                        }`}
+                      >
+                        {item.severity === 'alta'
+                          ? 'Alta'
+                          : item.severity === 'media'
+                            ? 'Média'
+                            : 'Normal'}
+                      </span>
+                      <span className="text-[#C5C8D4]" aria-hidden="true">
+                        ·
+                      </span>
+                      <span className="font-semibold text-[#141519] truncate">
+                        {item.patientName}
+                      </span>
+                      <span className="text-[#C5C8D4]" aria-hidden="true">
+                        ·
+                      </span>
+                      <span className="text-[11px] text-[#646874]">{item.categoryLabel}</span>
                     </div>
-                    <span className="font-mono text-[11px] font-semibold tabular-nums text-[#141519] bg-[#F7F7FA] px-2 py-0.5 rounded-md shrink-0 whitespace-nowrap">
+                    <span className="font-mono text-[11px] font-semibold tabular-nums text-[#141519] shrink-0 whitespace-nowrap">
                       {item.metricTag}
                     </span>
                   </div>
@@ -413,7 +473,7 @@ export function ProfessionalDashboardView({
                       type="button"
                       aria-label={`${item.actionLabel} — ${item.patientName}`}
                       onClick={() => handleRadarAction(item)}
-                      className="inline-flex items-center gap-1.5 px-3.5 py-1.5 rounded-full bg-[#141519] text-white text-xs font-medium hover:bg-[#2a2c34] transition-colors"
+                      className="inline-flex items-center gap-1.5 px-3.5 py-1.5 rounded-full bg-[#141519] text-white text-xs font-medium hover:bg-[#2a2c34] transition-colors whitespace-nowrap"
                     >
                       <ActionIcon className="w-3.5 h-3.5 shrink-0" />
                       <span>{item.actionLabel}</span>
@@ -423,65 +483,126 @@ export function ProfessionalDashboardView({
               );
             })}
           </div>
+        </section>
+      {/* 4. Atualizações recentes (deduplicadas com o Radar CRM) */}
+        <section
+          aria-label="Atualizações recentes do app"
+          data-testid="pro-recent-updates-section"
+          className="lg:col-span-7 lg:col-start-1 lg:row-start-2 bg-white rounded-3xl border border-[#E6E8EF] p-5 sm:p-6 flex flex-col justify-between gap-4"
+        >
+          <div className="space-y-4">
+            <div className="flex flex-wrap items-center justify-between gap-2">
+              <div>
+                <h2 className="font-display font-bold text-base text-[#141519] flex items-center gap-2">
+                  <Bell className="w-4 h-4 text-[#141519] shrink-0" />
+                  <span>Atualizações recentes do app</span>
+                </h2>
+                <p className="text-xs text-[#646874] mt-0.5">
+                  Notificações não lidas fora dos itens já destacados no Radar
+                </p>
+              </div>
+              <span className="text-xs font-mono font-semibold tabular-nums text-[#4B4F5C]">
+                {visibleRecentAlerts.length} pendente(s)
+              </span>
+            </div>
 
-          {unreadClinicalAlerts.length > 0 && (
-            <div className="pt-3 border-t border-[#F0F1F6] space-y-2">
-              <p className="text-[11px] font-semibold uppercase tracking-wide text-[#646874]">
-                Atualizações recentes do app ({unreadClinicalAlerts.length})
-              </p>
+            {visibleRecentAlerts.length > 0 ? (
               <div className="divide-y divide-[#F0F1F6]">
-                {unreadClinicalAlerts.slice(0, 2).map((alert) => (
+                {visibleRecentAlerts.slice(0, 2).map((alert) => (
                   <div
                     key={alert.id}
-                    className="py-2.5 first:pt-1 last:pb-0 flex items-center justify-between gap-2"
+                    data-testid={`recent-update-item-${alert.id}`}
+                    className="py-3 first:pt-1 last:pb-1 flex items-center justify-between gap-3"
                   >
                     <div className="min-w-0">
-                      <p className="text-xs font-medium text-[#141519] truncate">
-                        {alert.patientName}: {alert.title}
+                      <p className="text-xs font-semibold text-[#141519] leading-snug">
+                        {alert.patientName} · {alert.title}
                       </p>
-                      <p className="text-[11px] text-[#646874] truncate">{alert.timeAgo}</p>
+                      <p className="text-[11px] text-[#646874] mt-0.5 line-clamp-2">
+                        {alert.detail} · {alert.timeAgo}
+                      </p>
                     </div>
                     <button
                       type="button"
                       onClick={() => onMarkAlertRead(alert.id)}
-                      className="px-3 py-1 rounded-full bg-[#F7F7FA] text-[#141519] text-[11px] font-semibold shrink-0 hover:bg-[#141519] hover:text-white transition-colors"
+                      className="px-3.5 py-1.5 rounded-full bg-[#F7F7FA] text-[#141519] text-xs font-semibold shrink-0 hover:bg-[#141519] hover:text-white transition-colors whitespace-nowrap"
                     >
                       Ciente
                     </button>
                   </div>
                 ))}
               </div>
-            </div>
-          )}
+            ) : (
+              <p className="text-xs text-[#646874] py-2">
+                Nenhuma atualização adicional pendente de leitura no momento.
+              </p>
+            )}
+          </div>
 
-          <div className="pt-3 border-t border-[#F0F1F6] grid grid-cols-2 gap-3">
-            <div className="rounded-2xl bg-[#F7F7FA] p-3">
-              <p className="text-[11px] text-[#646874]">Horário ativo · {primaryPatientName}</p>
-              <p className="text-xs font-display font-bold text-[#141519] mt-0.5">
-                {peakPeriodLabel}
+          {deduplicatedWithRadarCount > 0 && (
+            <p className="text-[11px] text-[#646874] pt-2 border-t border-[#F0F1F6]">
+              {deduplicatedWithRadarCount} ocorrência(s) clínica(s) já exibida(s) no Radar CRM
+              acima não foram repetidas aqui.
+            </p>
+          )}
+        </section>
+
+        {/* 5. Padrões de interação (paciente de referência explícito, sem interpretação clínica) */}
+        <section
+          aria-label="Padrões de interação registrados"
+          data-testid="pro-interaction-patterns-section"
+          className="lg:col-span-7 lg:col-start-1 lg:row-start-3 self-start bg-white rounded-3xl border border-[#E6E8EF] p-5 sm:p-6 flex flex-col justify-between gap-4"
+        >
+          <div className="space-y-4">
+            <div>
+              <h2 className="font-display font-bold text-base text-[#141519] flex items-center gap-2">
+                <BarChart2 className="w-4 h-4 text-[#5B3FD6] shrink-0" />
+                <span>Padrões de interação</span>
+              </h2>
+              <p className="text-xs text-[#646874] mt-0.5">
+                Referência: <strong className="font-semibold text-[#141519]">{primaryPatientName}</strong>{' '}
+                (paciente principal da demonstração)
               </p>
             </div>
-            <div className="rounded-2xl bg-[#EFECFF] p-3">
-              <p className="text-[11px] text-[#2D205F]">Formato preferido</p>
-              <p className="text-xs font-display font-bold text-[#141519] mt-0.5">
-                {preferredFormatLabel}
-              </p>
+
+            <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
+              <div className="rounded-2xl bg-[#F7F7FA] p-3.5">
+                <p className="text-[11px] text-[#646874]">Horário mais ativo</p>
+                <p className="text-sm font-display font-bold text-[#141519] mt-1">
+                  {peakPeriodLabel || 'Sem registros suficientes'}
+                </p>
+              </div>
+              <div className="rounded-2xl bg-[#EFECFF] p-3.5">
+                <p className="text-[11px] text-[#2D205F]">Formato preferido</p>
+                <p className="text-sm font-display font-bold text-[#141519] mt-1">
+                  {preferredFormatLabel || 'Sem registros suficientes'}
+                </p>
+              </div>
             </div>
           </div>
+
+          <p className="text-[11px] text-[#646874] pt-2 border-t border-[#F0F1F6]">
+            Dados descritivos de interação no aplicativo registrados para {primaryPatientName}, sem
+            interpretação clínica.
+          </p>
         </section>
       </div>
 
+      {/* 6. Indicadores de produtividade */}
       <ProductivityMetricsStrip
         sessions={sessions}
         accounts={accounts}
         onSelectPatientRecord={onOpenPatientRecord}
       />
 
-      <BilateralInviteCard
-        viewerRole="profissional"
-        onNotify={onNotify}
-        testIdPrefix="pro-dashboard-invite"
-      />
+      {/* 7. Convites bilaterais em posição secundária */}
+      <div className="pt-1">
+        <BilateralInviteCard
+          viewerRole="profissional"
+          onNotify={onNotify}
+          testIdPrefix="pro-dashboard-invite"
+        />
+      </div>
     </div>
   );
 }

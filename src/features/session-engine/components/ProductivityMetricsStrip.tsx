@@ -92,7 +92,7 @@ export function ProductivityMetricsStrip({
 
         <div className="rounded-2xl bg-[#F7F7FA] p-4 space-y-1.5">
           <div className="flex items-center justify-between text-xs text-[#646874]">
-            <span>Horas Trabalhadas no Mês</span>
+            <span>Tempo de atendimentos concluídos</span>
             <Clock className="w-4 h-4 text-[#5B3FD6]" />
           </div>
           <p
@@ -102,7 +102,8 @@ export function ProductivityMetricsStrip({
             {metrics.monthlyHoursFormatted}
           </p>
           <p className="text-[11px] text-[#4B4F5C] tabular-nums">
-            {metrics.monthlyMinutesDelivered} min efetivos contabilizados no cronômetro oficial
+            {metrics.monthlyMinutesDelivered} min somados nas sessões concluídas disponíveis no
+            cenário (sem filtro mensal)
           </p>
         </div>
       </div>

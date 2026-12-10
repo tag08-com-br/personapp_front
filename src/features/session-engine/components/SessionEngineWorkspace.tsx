@@ -225,6 +225,20 @@ export function SessionEngineWorkspace() {
   if (sessionViewMode === 'agenda') {
     return (
       <div className="space-y-4">
+        {isProfessional && (
+          <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 pt-5 -mb-2">
+            <button
+              type="button"
+              onClick={() => setWorkspace('profissional')}
+              data-testid="back-to-pro-workspace-btn"
+              className="inline-flex items-center gap-1.5 px-4 py-2 rounded-full bg-white border border-[#E6E8EF] hover:border-[#141519] text-xs font-semibold text-[#141519] transition-colors whitespace-nowrap"
+            >
+              <ChevronLeft className="w-3.5 h-3.5" />
+              <span>Voltar ao Espaço Profissional</span>
+            </button>
+          </div>
+        )}
+
         {!isProfessional && activeLinkedProfessionals.length > 1 && (
           <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 pt-5 flex flex-wrap items-center justify-between gap-3">
             <div

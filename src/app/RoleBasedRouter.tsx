@@ -43,16 +43,6 @@ const PATIENT_NAV: Array<{
   { id: 'carteira', label: 'Carteira' },
 ];
 
-const PROFESSIONAL_NAV: Array<{
-  id: 'dashboard' | 'prontuario' | 'financeiro' | 'atendimento';
-  label: string;
-}> = [
-  { id: 'dashboard', label: 'Dashboard' },
-  { id: 'prontuario', label: 'Prontuário' },
-  { id: 'financeiro', label: 'Financeiro' },
-  { id: 'atendimento', label: 'Sessões' },
-];
-
 export function RoleBasedRouter() {
   const {
     state,
@@ -61,7 +51,6 @@ export function RoleBasedRouter() {
     setWorkspace,
     patientTab,
     setPatientTab,
-    professionalTab,
     setProfessionalTab,
     setClinicalViewMode,
     setSessionViewMode,
@@ -76,12 +65,10 @@ export function RoleBasedRouter() {
     () =>
       workspace === 'atendimento'
         ? 'atendimento'
-        : isPatient
-          ? patientTab === 'profissionais' || patientTab === 'privacidade'
-            ? 'trilha'
-            : patientTab
-          : professionalTab,
-    [workspace, isPatient, patientTab, professionalTab],
+        : patientTab === 'profissionais' || patientTab === 'privacidade'
+          ? 'trilha'
+          : patientTab,
+    [workspace, patientTab],
   );
 
   const handleSelectNav = useCallback(
@@ -113,8 +100,6 @@ export function RoleBasedRouter() {
     );
   }
 
-  const currentNavList = isPatient ? PATIENT_NAV : PROFESSIONAL_NAV;
-
   return (
     <div className="min-h-screen bg-[#F7F7FA] text-[#141519] flex flex-col">
       <header className="sticky top-0 z-30 bg-white/90 backdrop-blur-md border-b border-[#E6E8EF]">
@@ -130,54 +115,56 @@ export function RoleBasedRouter() {
             Personapp
           </a>
 
-          <nav
-            aria-label={
-              isPatient ? 'Navegação principal do paciente' : 'Navegação principal do profissional'
-            }
-            className="hidden md:flex items-center gap-6"
-          >
-            {currentNavList.map((item) => {
-              const active = activeKey === item.id;
-              const showWalletDot = item.id === 'carteira' && walletHasUpdates && !active;
-              return (
-                <button
-                  key={item.id}
-                  type="button"
-                  onClick={() => handleSelectNav(item.id)}
-                  aria-label={showWalletDot ? 'Carteira (novas atualizações)' : item.label}
-                  className={`relative inline-flex items-center gap-1.5 text-sm font-medium py-1 transition-colors whitespace-nowrap shrink-0 border-b-2 ${
-                    active
-                      ? 'text-[#141519] border-[#141519]'
-                      : 'text-[#646874] border-transparent hover:text-[#141519]'
-                  }`}
-                >
-                  <span>{item.label}</span>
-                  {showWalletDot && (
-                    <span
-                      data-testid="wallet-novelty-dot"
-                      aria-hidden="true"
-                      className="w-2 h-2 rounded-full bg-[#5B3FD6] ring-2 ring-[#EFECFF]"
-                    />
-                  )}
-                </button>
-              );
-            })}
-          </nav>
+          {isPatient && (
+            <>
+              <nav
+                aria-label="Navegação principal do paciente"
+                className="hidden md:flex items-center gap-6"
+              >
+                {PATIENT_NAV.map((item) => {
+                  const active = activeKey === item.id;
+                  const showWalletDot = item.id === 'carteira' && walletHasUpdates && !active;
+                  return (
+                    <button
+                      key={item.id}
+                      type="button"
+                      onClick={() => handleSelectNav(item.id)}
+                      aria-label={showWalletDot ? 'Carteira (novas atualizações)' : item.label}
+                      className={`relative inline-flex items-center gap-1.5 text-sm font-medium py-1 transition-colors whitespace-nowrap shrink-0 border-b-2 ${
+                        active
+                          ? 'text-[#141519] border-[#141519]'
+                          : 'text-[#646874] border-transparent hover:text-[#141519]'
+                      }`}
+                    >
+                      <span>{item.label}</span>
+                      {showWalletDot && (
+                        <span
+                          data-testid="wallet-novelty-dot"
+                          aria-hidden="true"
+                          className="w-2 h-2 rounded-full bg-[#5B3FD6] ring-2 ring-[#EFECFF]"
+                        />
+                      )}
+                    </button>
+                  );
+                })}
+              </nav>
 
-          <div className="md:hidden flex-1 flex justify-center min-w-0">
-            <select
-              aria-label="Navegação de telas"
-              value={activeKey}
-              onChange={(e) => handleSelectNav(e.target.value)}
-              className="max-w-[175px] w-full px-3 py-1.5 rounded-full bg-[#F7F7FA] border border-[#E6E8EF] text-xs font-medium text-[#141519] focus:outline-none focus:border-[#141519] truncate"
-            >
-              {currentNavList.map((item) => (
-                <option key={item.id} value={item.id}>
-                  {item.label}
-                </option>
-              ))}
-            </select>
-          </div>
+              <div className="md:hidden flex-1 flex justify-center min-w-0">
+                <select
+                  aria-label="Navegação de telas"
+                  value={activeKey}
+                  onChange={(e) => handleSelectNav(e.target.value)}
+                  className="max-w-[175px] w-full px-3 py-1.5 rounded-full bg-[#F7F7FA] border border-[#E6E8EF] text-xs font-medium text-[#141519] focus:outline-none focus:border-[#141519] truncate"
+                >
+                  {PATIENT_NAV.map((item) => (
+                    <option key={item.id} value={item.id}>
+                      {item.label}
+                    </option>
+                  ))}
+                </select>
+              </div>
+            </>
+          )}
 
           <div className="shrink-0">
             <button
